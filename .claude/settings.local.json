@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(go mod init:*)",
+      "Bash(go run:*)",
+      "Bash(go get:*)",
+      "WebSearch",
+      "WebFetch(domain:developer.spotify.com)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}
