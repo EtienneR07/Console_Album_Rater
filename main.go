@@ -153,6 +153,7 @@ func rate(album Album, tracks []Track) {
 				fmt.Printf("%d. %s: "+ColorGreen+"%d"+ColorReset+"\n", track.TrackNumber, track.Name, ratings[i])
 			}
 		}
+
 		fmt.Println()
 		fmt.Print("Edit a rating? (Enter track number, or 'done' to finish): ")
 		scanner.Scan()

@@ -5,7 +5,8 @@
       "Bash(go run:*)",
       "Bash(go get:*)",
       "WebSearch",
-      "WebFetch(domain:developer.spotify.com)"
+      "WebFetch(domain:developer.spotify.com)",
+      "Bash(go build:*)"
     ],
     "deny": [],
     "ask": []

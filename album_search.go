@@ -2,6 +2,8 @@ package main
 
 import (
 	"bufio"
+	"bytes"
+	_ "embed"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
@@ -14,6 +16,9 @@ import (
 	"github.com/eiannone/keyboard"
 	"github.com/joho/godotenv"
 )
+
+//go:embed .env
+var envFile []byte
 
 type SpotifyAuthResponse struct {
 	AccessToken string `json:"access_token"`
@@ -60,13 +65,13 @@ type SpotifyAlbumTracksResponse struct {
 }
 
 func getSpotifyToken() (string, error) {
-	err := godotenv.Load()
+	envMap, err := godotenv.Parse(bytes.NewReader(envFile))
 	if err != nil {
-		return "", fmt.Errorf("error loading .env file: %w", err)
+		return "", fmt.Errorf("error parsing embedded .env file: %w", err)
 	}
 
-	clientID := os.Getenv("CLIENT_ID")
-	clientSecret := os.Getenv("CLIENT_SECRET")
+	clientID := envMap["CLIENT_ID"]
+	clientSecret := envMap["CLIENT_SECRET"]
 
 	if clientID == "" || clientSecret == "" {
 		return "", fmt.Errorf("CLIENT_ID or CLIENT_SECRET not found in .env")
