@@ -62,6 +62,7 @@ type SpotifyAlbumTracksResponse struct {
 		DurationMS  int    `json:"duration_ms"`
 		TrackNumber int    `json:"track_number"`
 	} `json:"items"`
+	Next *string `json:"next"`
 }
 
 func getSpotifyToken() (string, error) {
@@ -168,45 +169,53 @@ func searchAlbum(token string, albumName string) ([]Album, error) {
 }
 
 func getAlbumTracks(token, albumId, albumName string) ([]Track, error) {
-	getAlbumTracks := fmt.Sprintf("https://api.spotify.com/v1/albums/%s/tracks", url.QueryEscape(albumId))
-
-	req, err := http.NewRequest("GET", getAlbumTracks, nil)
-	if err != nil {
-		fmt.Printf(ColorRed+"Error creating request: %v\n"+ColorReset, err)
-		return nil, err
-	}
-
-	req.Header.Set("Authorization", "Bearer "+token)
+	tracks := make([]Track, 0)
+	nextURL := fmt.Sprintf("https://api.spotify.com/v1/albums/%s/tracks", url.QueryEscape(albumId))
 
 	client := &http.Client{}
-	resp, err := client.Do(req)
-	if err != nil {
-		fmt.Printf(ColorRed+"Error searching for album tracks for album %s: %v\n"+ColorReset, albumName, err)
-		return nil, err
-	}
 
-	defer resp.Body.Close()
+	for nextURL != "" {
+		req, err := http.NewRequest("GET", nextURL, nil)
+		if err != nil {
+			fmt.Printf(ColorRed+"Error creating request: %v\n"+ColorReset, err)
+			return nil, err
+		}
 
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		fmt.Printf(ColorRed+"Error reading response: %v\n"+ColorReset, err)
-		return nil, err
-	}
+		req.Header.Set("Authorization", "Bearer "+token)
 
-	var albumTracksResponse SpotifyAlbumTracksResponse
-	err = json.Unmarshal(body, &albumTracksResponse)
-	if err != nil {
-		fmt.Printf(ColorRed+"Error parsing response: %v\n"+ColorReset, err)
-		return nil, err
-	}
+		resp, err := client.Do(req)
+		if err != nil {
+			fmt.Printf(ColorRed+"Error searching for album tracks for album %s: %v\n"+ColorReset, albumName, err)
+			return nil, err
+		}
 
-	tracks := make([]Track, 0, len(albumTracksResponse.Items))
-	for _, item := range albumTracksResponse.Items {
-		tracks = append(tracks, Track{
-			Name:        item.Name,
-			Duration:    item.DurationMS,
-			TrackNumber: item.TrackNumber,
-		})
+		body, err := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		if err != nil {
+			fmt.Printf(ColorRed+"Error reading response: %v\n"+ColorReset, err)
+			return nil, err
+		}
+
+		var albumTracksResponse SpotifyAlbumTracksResponse
+		err = json.Unmarshal(body, &albumTracksResponse)
+		if err != nil {
+			fmt.Printf(ColorRed+"Error parsing response: %v\n"+ColorReset, err)
+			return nil, err
+		}
+
+		for _, item := range albumTracksResponse.Items {
+			tracks = append(tracks, Track{
+				Name:        item.Name,
+				Duration:    item.DurationMS,
+				TrackNumber: item.TrackNumber,
+			})
+		}
+
+		if albumTracksResponse.Next != nil {
+			nextURL = *albumTracksResponse.Next
+		} else {
+			nextURL = ""
+		}
 	}
 
 	return tracks, nil
